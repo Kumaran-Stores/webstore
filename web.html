@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1.0" />
+<title>Kumaran Store</title>
+<style>
+  :root{
+    --elite-white:#f8f8f8;
+    --tile-white:#ffffff;
+    --border:#dcdcdc;
+    --shadow:rgba(0,0,0,0.08);
+    --accent:#1a73e8;
+    --success:#2e7d32;
+    --danger:#c62828;
+    --text:#222;
+    --muted:#6b7280;
+  }
+  body{
+    font-family: Arial, Helvetica, sans-serif;
+    background: var(--elite-white);
+    color: var(--text);
+    margin: 0;
+  }
+
+  /* Header */
+  header{
+    background: var(--tile-white);
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 2px 6px var(--shadow);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+  header h1{
+    margin: 0;
+    font-size: 1.25rem;
+    letter-spacing: .3px;
+  }
+  .icon-btn{
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 1.6rem;
+    line-height: 1;
+    padding: 6px;
+  }
+  .icon-btn:focus{
+    outline: 2px solid var(--accent);
+    border-radius: 6px;
+  }
+
+  /* Cart (now at top) */
+  .cart{
+    background: var(--tile-white);
+    padding: 16px;
+    margin: 16px;
+    border-radius: 10px;
+    box-shadow: 0 2px 6px var(--shadow);
+  }
+  .cart h2{ margin: 0 0 10px; }
+  .cart ul{
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .cart li{
+    padding: 8px 0;
+    border-bottom: 1px solid #eee;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .confirm-btn{
+    background: var(--success);
+    color: #fff;
+    padding: 10px 14px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    margin-top: 12px;
+  }
+
+  /* Products grid */
+  .products{
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px,1fr));
+    gap: 16px;
+    padding: 0 16px 16px 16px;
+  }
+  .tile{
+    background: var(--tile-white);
+    border-radius: 10px;
+    padding: 12px;
+    text-align: center;
+    box-shadow: 0 2px 6px var(--shadow);
+  }
+  .tile img{
+    width: 110px;
+    height: 110px;
+    object-fit: contain;
+    cursor: pointer;
+    user-select: none;
+  }
+  .tile h3{
+    margin: 10px 0 6px;
+    font-size: 1rem;
+    cursor: pointer;
+    user-select: none;
+  }
+  .controls{
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .controls button{
+    background: var(--tile-white); /* match tile */
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 10px;
+    cursor: pointer;
+  }
+  .controls button:active{
+    transform: translateY(1px);
+  }
+  .controls input[type="text"]{
+    width: 50px;
+    text-align: center;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 4px;
+  }
+
+  /* Remove number spinners if any are accidentally used */
+  input[type=number]::-webkit-inner-spin-button,
+  input[type=number]::-webkit-outer-spin-button{ -webkit-appearance: none; margin: 0; }
+  input[type=number]{ -moz-appearance: textfield; }
+
+  /* Sidebar (drawer) */
+  .backdrop{
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.45);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .25s ease, visibility .25s ease;
+    z-index: 40;
+  }
+  .backdrop.show{
+    opacity: 1;
+    visibility: visible;
+  }
+  .sidebar{
+    position: fixed;
+    top: 0; right: 0; bottom: 0;
+    width: min(92vw, 380px);
+    background: var(--tile-white);
+    box-shadow: -2px 0 12px var(--shadow);
+    transform: translateX(100%);
+    transition: transform .25s ease;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+  }
+  .sidebar.show{ transform: translateX(0); }
+  .sidebar-header{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .sidebar-title{ margin: 0; font-size: 1.1rem; }
+  .close-btn{
+    background: none;
+    border: none;
+    font-size: 1.2rem;
+    cursor: pointer;
+  }
+  .tabs{
+    display: flex;
+    gap: 8px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .tab-btn{
+    background: #eef2ff;
+    border: 1px solid #dbe3ff;
+    color: #1d4ed8;
+    padding: 8px 12px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: .9rem;
+  }
+  .tab-btn.active{
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .sidebar-content{
+    padding: 12px 14px;
+    overflow-y: auto;
+    flex: 1;
+  }
+
+  /* Profile view/edit */
+  .profile-row{
+    display: grid;
+    grid-template-columns: 100px 1fr;
+    gap: 8px;
+    padding: 8px 0;
+    border-bottom: 1px dashed #eee;
+  }
+  .profile-label{ color: var(--muted); }
+  .profile-value{ color: var(--text); }
+  .edit-row{
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 8px;
+    gap: 8px;
+  }
+  .edit-icon{
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--accent);
+    font-size: 1rem;
+    padding: 4px 8px;
+  }
+  .save-btn, .cancel-btn{
+    border: none;
+    padding: 8px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .save-btn{ background: var(--accent); color: #fff; }
+  .cancel-btn{ background: var(--danger); color: #fff; }
+  .input{
+    width: 100%;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+
+  /* Orders list */
+  .orders-empty{
+    color: var(--muted);
+    font-style: italic;
+    padding: 8px 0;
+  }
+  .order-item{
+    border: 1px solid #eee;
+    border-radius: 8px;
+    padding: 10px;
+    margin-bottom: 10px;
+    background: #fff;
+  }
+  .order-header{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+  }
+  .order-id{
+    font-weight: 600;
+    color: #111827;
+  }
+  .order-date{
+    color: var(--muted);
+    font-size: .9rem;
+  }
+  .order-body{
+    margin-top: 8px;
+    display: none;
+  }
+  .order-body.show{ display: block; }
+  .order-items{
+    padding-left: 18px;
+    margin: 6px 0 0;
+  }
+
+  /* Toast notification */
+  .toast{
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    transform: translateX(-50%);
+    background: #333;
+    color: #fff;
+    padding: 10px 14px;
+    border-radius: 6px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .25s ease;
+    z-index: 1200;
+  }
+  .toast.show{ opacity: 1; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Kumaran Store</h1>
+  <button class="icon-btn" id="openSidebar" title="Profile & Orders">👤</button>
+</header>
+
+<main>
+  <!-- Cart moved above products -->
+  <section class="cart">
+    <h2>Cart</h2>
+    <ul id="cart-items"></ul>
+    <button class="confirm-btn" id="confirmOrderBtn">Confirm Order</button>
+  </section>
+
+  <section class="products" id="product-list"></section>
+</main>
+
+<!-- Sidebar and backdrop -->
+<div class="backdrop" id="backdrop"></div>
+<aside class="sidebar" id="sidebar" aria-hidden="true">
+  <div class="sidebar-header">
+    <h3 class="sidebar-title">Profile & orders</h3>
+    <button class="close-btn" id="closeSidebar" aria-label="Close">✖</button>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" id="tabProfile" data-tab="profile">Profile</button>
+    <button class="tab-btn" id="tabOrders" data-tab="orders">Orders</button>
+  </div>
+  <div class="sidebar-content">
+    <div id="profileView"></div>
+    <div id="ordersView" style="display:none;"></div>
+  </div>
+</aside>
+
+<!-- Toast -->
+<div id="toast" class="toast">Order Confirmed! Thank you for shopping with Kumaran Store.</div>
+
+<script>
+  // -------- Data and persistence --------
+  const products = [
+    { name: "Rice", img: "images/rice.jpg" },
+    { name: "Oil", img: "images/oil.jpg" },
+    { name: "Biscuits", img: "images/biscuits.jpg" },
+    { name: "Soaps", img: "images/soaps.jpg" },
+    { name: "Shampoo", img: "images/shampoo.jpg" },
+    { name: "Dhall", img: "images/dhall.jpg" }
+  ];
+
+  const cart = {}; // { [productName]: quantity }
+  let userInfo = loadUser();
+  let orders = loadOrders();
+
+  function loadUser(){
+    try{ return JSON.parse(localStorage.getItem('ks_user')) || {name:'', address:'', phone:''}; }
+    catch{ return {name:'', address:'', phone:''}; }
+  }
+  function saveUser(){
+    localStorage.setItem('ks_user', JSON.stringify(userInfo));
+  }
+
+  function loadOrders(){
+    try{ return JSON.parse(localStorage.getItem('ks_orders')) || []; }
+    catch{ return []; }
+  }
+  function saveOrders(){
+    localStorage.setItem('ks_orders', JSON.stringify(orders));
+  }
+
+  // -------- Utilities --------
+  const $ = (sel) => document.querySelector(sel);
+
+  function showToast(message){
+    const t = $('#toast');
+    t.textContent = message;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  function todayKey(){
+    const d = new Date();
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth()+1).padStart(2,'0');
+    const dd = String(d.getDate()).padStart(2,'0');
+    return `${yyyy}${mm}${dd}`;
+  }
+  function generateOrderId(){
+    const key = todayKey();
+    const seqKey = `ks_seq_${key}`;
+    let seq = parseInt(localStorage.getItem(seqKey) || '0', 10) + 1;
+    localStorage.setItem(seqKey, String(seq));
+    return `ORD-${key}-${String(seq).padStart(3,'0')}`;
+  }
+
+  // -------- Render products and cart --------
+  function renderProducts(){
+    const container = $('#product-list');
+    container.innerHTML = products.map((p, i) => `
+      <div class="tile">
+        <img src="${p.img}" alt="${p.name}" data-index="${i}" class="img-inc"/>
+        <h3 data-index="${i}" class="name-inc">${p.name}</h3>
+        <div class="controls">
+          <button data-action="dec" data-index="${i}">-</button>
+          <input type="text" id="count-${i}" value="0" inputmode="numeric" pattern="[0-9]*" />
+          <button data-action="inc" data-index="${i}">+</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function sanitizeQuantity(v){
+    const n = parseInt(String(v).replace(/[^0-9]/g, ''), 10);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  }
+
+  function setQuantity(index, quantity){
+    const q = sanitizeQuantity(quantity);
+    const input = document.getElementById(`count-${index}`);
+    input.value = q;
+    const product = products[index];
+    if(q > 0){
+      cart[product.name] = q;
+    } else {
+      delete cart[product.name];
+    }
+    renderCart();
+  }
+
+  function renderCart(){
+    const list = $('#cart-items');
+    const items = Object.entries(cart);
+    if(items.length === 0){
+      list.innerHTML = '<li style="border:none;color:#777;">No items added yet</li>';
+      return;
+    }
+    list.innerHTML = items.map(([name, qty]) => `
+      <li><span>${name}</span><span>${qty}</span></li>
+    `).join('');
+  }
+
+  // -------- Sidebar & Tabs --------
+  function openSidebar(){
+    $('#backdrop').classList.add('show');
+    const s = $('#sidebar');
+    s.classList.add('show');
+    s.setAttribute('aria-hidden','false');
+    switchTab('profile');
+  }
+  function closeSidebar(){
+    $('#backdrop').classList.remove('show');
+    const s = $('#sidebar');
+    s.classList.remove('show');
+    s.setAttribute('aria-hidden','true');
+  }
+  function switchTab(which){
+    $('#tabProfile').classList.toggle('active', which === 'profile');
+    $('#tabOrders').classList.toggle('active', which === 'orders');
+    $('#profileView').style.display = which === 'profile' ? 'block' : 'none';
+    $('#ordersView').style.display  = which === 'orders'  ? 'block' : 'none';
+    if(which === 'profile') renderProfile();
+    else renderOrders();
+  }
+
+  // -------- Profile view/edit --------
+  function renderProfile(){
+    const el = $('#profileView');
+    const hasInfo = (userInfo.name || userInfo.address || userInfo.phone);
+    if(!hasInfo){
+      el.innerHTML = profileEditTemplate(userInfo);
+      bindProfileEditEvents();
+      return;
+    }
+    el.innerHTML = `
+      <div class="profile-row">
+        <div class="profile-label">Name</div>
+        <div class="profile-value">${escapeHtml(userInfo.name) || '-'}</div>
+      </div>
+      <div class="profile-row">
+        <div class="profile-label">Address</div>
+        <div class="profile-value">${escapeHtml(userInfo.address) || '-'}</div>
+      </div>
+      <div class="profile-row">
+        <div class="profile-label">Phone</div>
+        <div class="profile-value">${escapeHtml(userInfo.phone) || '-'}</div>
+      </div>
+      <div class="edit-row">
+        <button class="edit-icon" id="editProfile">✎ Edit</button>
+      </div>
+    `;
+    $('#editProfile').addEventListener('click', () => {
+      el.innerHTML = profileEditTemplate(userInfo);
+      bindProfileEditEvents();
+    });
+  }
+
+  function profileEditTemplate(data){
+    return `
+      <div>
+        <div style="margin:6px 0;">
+          <input class="input" id="inpName" placeholder="Name" value="${escapeAttr(data.name)}" />
+        </div>
+        <div style="margin:6px 0;">
+          <input class="input" id="inpAddress" placeholder="Address" value="${escapeAttr(data.address)}" />
+        </div>
+        <div style="margin:6px 0;">
+          <input class="input" id="inpPhone" placeholder="Phone Number" value="${escapeAttr(data.phone)}" />
+        </div>
+        <div class="edit-row">
+          <button class="cancel-btn" id="cancelEdit">Cancel</button>
+          <button class="save-btn" id="saveProfile">Save</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function bindProfileEditEvents(){
+    $('#saveProfile').addEventListener('click', () => {
+      const name = $('#inpName').value.trim();
+      const address = $('#inpAddress').value.trim();
+      const phone = $('#inpPhone').value.trim();
+      userInfo = { name, address, phone };
+      saveUser();
+      renderProfile();
+      showToast('Profile saved');
+    });
+    $('#cancelEdit').addEventListener('click', () => {
+      renderProfile();
+    });
+  }
+
+  function escapeHtml(s=''){
+    return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function escapeAttr(s=''){
+    return escapeHtml(s).replace(/"/g,'&quot;');
+  }
+
+  // -------- Orders --------
+  function renderOrders(){
+    const el = $('#ordersView');
+    if(!orders.length){
+      el.innerHTML = `<div class="orders-empty">No orders yet</div>`;
+      return;
+    }
+    el.innerHTML = orders.map((o, idx) => {
+      const dateStr = new Date(o.createdAt).toLocaleString();
+      return `
+        <div class="order-item" data-index="${idx}">
+          <div class="order-header">
+            <div>
+              <div class="order-id">${o.id}</div>
+              <div class="order-date">${dateStr}</div>
+            </div>
+            <div>Items: ${Object.keys(o.items).length}</div>
+          </div>
+          <div class="order-body" id="order-body-${idx}">
+            ${orderItemsTemplate(o.items)}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    el.querySelectorAll('.order-item').forEach(item => {
+      item.addEventListener('click', () => {
+        const idx = item.getAttribute('data-index');
+        const body = document.getElementById(`order-body-${idx}`);
+        body.classList.toggle('show');
+      });
+    });
+  }
+
+  function orderItemsTemplate(items){
+    const entries = Object.entries(items);
+    if(!entries.length) return `<div class="orders-empty">No items</div>`;
+    return `
+      <ul class="order-items">
+        ${entries.map(([name, qty]) => `<li>${escapeHtml(name)} — ${qty}</li>`).join('')}
+      </ul>
+    `;
+  }
+
+  function addOrder(){
+    const id = generateOrderId();
+    const createdAt = new Date().toISOString();
+    const items = {};
+    Object.entries(cart).forEach(([k,v]) => items[k] = v);
+    const order = { id, createdAt, items };
+    orders.unshift(order);
+    saveOrders();
+    return order;
+  }
+
+  // -------- Confirm order flow --------
+  function confirmOrder(){
+    const items = Object.entries(cart);
+    if(items.length === 0){
+      alert('Your cart is empty!');
+      return;
+    }
+    if(!userInfo.name || !userInfo.address || !userInfo.phone){
+      alert('Please add your Name, Address, and Phone Number first (click the profile icon).');
+      openSidebar();
+      switchTab('profile');
+      return;
+    }
+    const verify = confirm(
+`Please confirm your details:
+
+Name: ${userInfo.name}
+Address: ${userInfo.address}
+Phone: ${userInfo.phone}
+
+Proceed with order?`
+    );
+    if(!verify) return;
+
+    const order = addOrder();
+    showToast(`Order ${order.id} confirmed!`);
+
+    products.forEach((_, i) => { document.getElementById(`count-${i}`).value = 0; });
+    Object.keys(cart).forEach(k => delete cart[k]);
+    renderCart();
+  }
+
+  // -------- Event bindings --------
+  document.addEventListener('DOMContentLoaded', () => {
+    renderProducts();
+    renderCart();
+
+    // Product interactions (event delegation)
+    const grid = $('#product-list');
+
+    grid.addEventListener('click', (e) => {
+      const incEl = e.target.closest('[data-action="inc"]');
+      const decEl = e.target.closest('[data-action="dec"]');
+      const imgInc = e.target.closest('.img-inc');
+      const nameInc = e.target.closest('.name-inc');
+
+      if(incEl){
+        const idx = parseInt(incEl.getAttribute('data-index'), 10);
+        const input = document.getElementById(`count-${idx}`);
+        setQuantity(idx, (parseInt(input.value || '0', 10) || 0) + 1);
+      } else if(decEl){
+        const idx = parseInt(decEl.getAttribute('data-index'), 10);
+        const input = document.getElementById(`count-${idx}`);
+        const current = parseInt(input.value || '0', 10) || 0;
+        setQuantity(idx, Math.max(0, current - 1));
+      } else if(imgInc || nameInc){
+        const idx = parseInt((imgInc || nameInc).getAttribute('data-index'), 10);
+        const input = document.getElementById(`count-${idx}`);
+        setQuantity(idx, (parseInt(input.value || '0', 10) || 0) + 1);
+      }
+    });
+
+    grid.addEventListener('input', (e) => {
+      if(e.target.matches('input[type="text"]')){
+        const id = e.target.id; // count-<index>
+        const idx = parseInt(id.split('-')[1], 10);
+        setQuantity(idx, e.target.value);
+      }
+    });
+
+    // Sidebar open/close
+    $('#openSidebar').addEventListener('click', openSidebar);
+    $('#closeSidebar').addEventListener('click', closeSidebar);
+    $('#backdrop').addEventListener('click', closeSidebar);
+
+    // Tabs
+    $('#tabProfile').addEventListener('click', () => switchTab('profile'));
+    $('#tabOrders').addEventListener('click', () => {
+      switchTab('orders');
+      renderOrders();
+    });
+
+    // Confirm order
+    $('#confirmOrderBtn').addEventListener('click', confirmOrder);
+  });
+</script>
+</body>
+</html>
